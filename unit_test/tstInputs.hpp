@@ -342,4 +342,33 @@ TEST(TEST_CATEGORY, inputs) {
     testInputs(0);
     testInputs(1);
 }
+
+TEST(TEST_CATEGORY, interlayer_single_fields) {
+    auto input_data = nlohmann::json::parse(R"({
+        "Printing": {
+            "PathToOutput": "",
+            "OutputFile": "Test",
+            "Interlayer": {"Fields": []}
+        }
+    })");
+    for (const std::string field :
+         {"GrainID", "LayerID", "PhaseID", "UndercoolingCurrent", "UndercoolingSolidificationStart", "MeltPoolEdge"}) {
+        SCOPED_TRACE(field);
+        Inputs inputs;
+        input_data["Printing"]["Interlayer"]["Fields"] = {field};
+        inputs.getPrintDataFromInputFile(input_data, 0);
+        EXPECT_TRUE(inputs.print.interlayer_full);
+        EXPECT_FALSE(inputs.print.interlayer_current);
+        EXPECT_EQ(inputs.print.store_melt_pool_edge, field == "MeltPoolEdge");
+    }
+
+    for (const std::string field : {"GrainMisorientation", "CellType"}) {
+        SCOPED_TRACE(field);
+        Inputs inputs;
+        input_data["Printing"]["Interlayer"]["Fields"] = {field};
+        inputs.getPrintDataFromInputFile(input_data, 0);
+        EXPECT_FALSE(inputs.print.interlayer_full);
+        EXPECT_EQ(inputs.print.interlayer_current, field == "CellType");
+    }
+}
 } // end namespace Test
