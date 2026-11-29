@@ -794,7 +794,7 @@ struct Inputs {
             exaca_log << "      \"XBounds\": [" << grid.x_min << "," << grid.x_max << "]," << std::endl;
             exaca_log << "      \"YBounds\": [" << grid.y_min << "," << grid.y_max << "]," << std::endl;
             exaca_log << "      \"ZBounds\": [" << grid.z_min << "," << grid.z_max << "]";
-            if (simulation_type == "FromFile") {
+            if (simulation_type == "FromFile" || simulation_type == "FromFinch") {
                 exaca_log << "," << std::endl;
                 exaca_log << "      \"NumberOfLayers\": " << grid.number_of_layers << "," << std::endl;
                 exaca_log << "      \"LayerOffset\": " << grid.layer_height;

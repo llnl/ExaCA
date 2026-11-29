@@ -342,4 +342,46 @@ TEST(TEST_CATEGORY, inputs) {
     testInputs(0);
     testInputs(1);
 }
+
+TEST(TEST_CATEGORY, finch_log_layer_metadata) {
+    int id, np;
+    MPI_Comm_rank(MPI_COMM_WORLD, &id);
+    MPI_Comm_size(MPI_COMM_WORLD, &np);
+    Inputs inputs;
+    inputs.simulation_type = "FromFinch";
+    inputs.print.base_filename = "TestFinchLogLayerMetadata";
+    inputs.irf.phase_names = {"default"};
+    inputs.grain_orientation_file = {"GrainOrientationVectors.csv"};
+    inputs.domain.number_of_layers = 3;
+    inputs.domain.layer_height = 2;
+    inputs.domain.deltat = 1.0e-6;
+
+    Grid grid(3);
+    grid.nx = 4;
+    grid.ny = 5;
+    grid.nz = 8;
+    grid.ny_local = 5;
+    grid.y_offset = 0;
+    grid.deltax = 1.0e-6;
+    grid.x_min = grid.y_min = grid.z_min = 0.0;
+    grid.x_max = 3.0e-6;
+    grid.y_max = 4.0e-6;
+    grid.z_max = 7.0e-6;
+    grid.layer_height = 2;
+    Timers timers(id);
+    timers.reduceMPI();
+
+    inputs.printExaCALog(id, np, 0, grid, timers, 0.0);
+    MPI_Barrier(MPI_COMM_WORLD);
+    if (id == 0) {
+        std::ifstream log_file(inputs.print.base_filename + ".json");
+        ASSERT_TRUE(log_file.is_open());
+        const auto log_data = nlohmann::json::parse(log_file);
+        const auto &domain = log_data.at("Domain");
+        ASSERT_TRUE(domain.contains("NumberOfLayers"));
+        ASSERT_TRUE(domain.contains("LayerOffset"));
+        EXPECT_EQ(domain.at("NumberOfLayers").get<int>(), 3);
+        EXPECT_EQ(domain.at("LayerOffset").get<int>(), 2);
+    }
+}
 } // end namespace Test
