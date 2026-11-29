@@ -15,13 +15,27 @@
         "aarch64-linux"
       ];
 
-      perSystem = { pkgs, ... }: {
+      perSystem = { pkgs, ... }:
+        let
+          kokkosOpenMP = pkgs.kokkos.overrideAttrs (old: {
+            cmakeFlags = (old.cmakeFlags or []) ++ [
+              (pkgs.lib.cmakeBool "Kokkos_ENABLE_OPENMP" true)
+            ];
+          });
+        in {
         packages = rec {
           default = exaca;
 
           exaca = pkgs.callPackage ./exaca.nix {
             src = ../..;
             version = "master";
+          };
+
+          exaca-openmp = pkgs.callPackage ./exaca.nix {
+            src = ../..;
+            version = "master";
+            kokkos = kokkosOpenMP;
+            enableOpenMP = true;
           };
 
         };
