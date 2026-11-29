@@ -342,4 +342,35 @@ TEST(TEST_CATEGORY, inputs) {
     testInputs(0);
     testInputs(1);
 }
+
+TEST(TEST_CATEGORY, extend_substrate_through_powder) {
+    const std::string filename = "TestExtendSubstrateThroughPowder.json";
+    writeTestData(filename, 0);
+    std::ifstream original(filename);
+    auto data = nlohmann::json::parse(original);
+    original.close();
+    auto &substrate = data["Substrate"];
+    substrate.erase("PowderDensity");
+
+    auto read_inputs = [&]() {
+        std::ofstream output(filename);
+        output << data.dump();
+        output.close();
+        return Inputs(0, filename);
+    };
+
+    EXPECT_FALSE(read_inputs().substrate.baseplate_through_powder);
+    substrate["ExtendSubstrateThroughPowder"] = true;
+    EXPECT_TRUE(read_inputs().substrate.baseplate_through_powder);
+
+    substrate["MeanPowderGrainSize"] = 10;
+    EXPECT_THROW(read_inputs(), std::runtime_error);
+    substrate.erase("MeanPowderGrainSize");
+
+    substrate["ExtendSubstrateThroughPowder"] = false;
+    substrate["ExtendSubstrateThroughPower"] = true;
+    EXPECT_FALSE(read_inputs().substrate.baseplate_through_powder);
+    substrate.erase("ExtendSubstrateThroughPowder");
+    EXPECT_TRUE(read_inputs().substrate.baseplate_through_powder);
+}
 } // end namespace Test
