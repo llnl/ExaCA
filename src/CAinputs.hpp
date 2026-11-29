@@ -681,12 +681,14 @@ struct Inputs {
                 print.print_layer_number.push_back(print_layer_val);
             }
             // Make sure files print after last layer, even if it wasn't listed
-            if (print.print_layer_number[num_print_layers - 1] != domain.number_of_layers - 1)
+            if (print.print_layer_number.empty() || print.print_layer_number.back() != domain.number_of_layers - 1)
                 print.print_layer_number.push_back(domain.number_of_layers - 1);
         }
         else if (input_data["Printing"]["Interlayer"].contains("Increment")) {
             // Print layer numbers starting at 0 and at interlayer_increment, always including the last layer
             int interlayer_increment = input_data["Printing"]["Interlayer"]["Increment"];
+            if (interlayer_increment <= 0)
+                throw std::runtime_error("Error: Interlayer Increment must be positive");
             for (int n = 0; n < domain.number_of_layers - 1; n += interlayer_increment)
                 print.print_layer_number.push_back(n);
             print.print_layer_number.push_back(domain.number_of_layers - 1);
