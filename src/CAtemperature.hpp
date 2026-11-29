@@ -355,17 +355,10 @@ struct Temperature {
                               const int temperature_buffer_increment = 100000) {
 
         std::ifstream temperature_filestream;
-        temperature_filestream.open(tempfile_thislayer);
+        temperature_filestream.open(tempfile_thislayer, binary_input_data ? std::ios::binary : std::ios::in);
         if (binary_input_data) {
-            while (!temperature_filestream.eof()) {
-                std::vector<double> parsed_data(num_temperature_components);
-                // Get x, y, z, tm, tl, cr - additional temperature components (Gx, Gy, Gz) have so far have been unused
-                // in ExaCA - read and ignore these
-                for (int component = 0; component < num_temperature_components; component++)
-                    parsed_data[component] = readBinaryData<double>(temperature_filestream);
-                // If no data was extracted from the stream, the end of the file was reached
-                if (!(temperature_filestream))
-                    break;
+            std::array<double, 6> parsed_data;
+            while (readBinaryTemperatureRecord(temperature_filestream, parsed_data)) {
                 // If translating/rotating line scan data, do this in a loop
                 for (int l = 0; l < _inputs.number_of_copies; l++) {
                     // Consider each translated point in either X or Y, optionally mirroring the point in the

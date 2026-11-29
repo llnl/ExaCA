@@ -85,4 +85,30 @@ TEST(TEST_CATEGORY, parse) {
     testReadWrite(true);
     testReadWrite(false);
 }
+
+TEST(TEST_CATEGORY, binary_temperature_records) {
+    const std::array<double, 6> first = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+    const std::array<double, 6> second = {-1.0, -2.0, -3.0, 7.0, 8.0, 9.0};
+    const std::string bytes_first(reinterpret_cast<const char *>(first.data()), first.size() * sizeof(double));
+    const std::string bytes_second(reinterpret_cast<const char *>(second.data()), second.size() * sizeof(double));
+    std::array<double, 6> record;
+    std::istringstream complete(bytes_first + bytes_second);
+    ASSERT_TRUE(readBinaryTemperatureRecord(complete, record));
+    EXPECT_EQ(record, first);
+    ASSERT_TRUE(readBinaryTemperatureRecord(complete, record));
+    EXPECT_EQ(record, second);
+    EXPECT_FALSE(readBinaryTemperatureRecord(complete, record));
+
+    std::istringstream empty("");
+    EXPECT_FALSE(readBinaryTemperatureRecord(empty, record));
+    for (std::size_t length = 1; length < bytes_second.size(); ++length) {
+        SCOPED_TRACE(length);
+        std::istringstream truncated(bytes_first + bytes_second.substr(0, length));
+        ASSERT_TRUE(readBinaryTemperatureRecord(truncated, record));
+        EXPECT_THROW(readBinaryTemperatureRecord(truncated, record), std::runtime_error);
+    }
+    std::istringstream failed("");
+    failed.setstate(std::ios::badbit);
+    EXPECT_THROW(readBinaryTemperatureRecord(failed, record), std::runtime_error);
+}
 } // end namespace Test

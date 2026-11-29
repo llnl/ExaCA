@@ -10,6 +10,7 @@
 
 #include <Kokkos_Core.hpp>
 
+#include <array>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -114,6 +115,9 @@ void readIgnoreBinaryField(std::ifstream &input_data_stream, int nx, int ny, int
         }
     }
 }
+
+// Read a complete native-endian temperature record, returning false only at a clean EOF.
+bool readBinaryTemperatureRecord(std::istream &input_data_stream, std::array<double, 6> &record);
 
 // Read and discard "n_lines" lines of data from the file
 void skipLines(std::ifstream &input_data_stream, const int n_lines);
