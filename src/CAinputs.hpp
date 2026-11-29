@@ -101,9 +101,9 @@ struct Inputs {
             rng_seed = input_data["RandomSeed"];
 
         // Domain inputs:
-        // Cell size - given in meters, stored in micrometers
-        domain.deltax = input_data["Domain"]["CellSize"];
-        domain.deltax = domain.deltax * pow(10, -6);
+        // Cell size - given in micrometers, stored in meters
+        const double cell_size_microns = input_data["Domain"]["CellSize"];
+        domain.deltax = cell_size_microns * pow(10, -6);
         // Time step - given in seconds, stored in microseconds
         domain.deltat = input_data["Domain"]["TimeStep"];
         domain.deltat = domain.deltat * pow(10, -6);
@@ -380,7 +380,7 @@ struct Inputs {
                                   << std::endl;
                 }
                 // Check that baseplate_grain_spacing is valid
-                if ((id == 0) && (substrate.baseplate_grain_spacing < domain.deltax))
+                if (substrate.baseplate_grain_spacing < cell_size_microns)
                     throw std::runtime_error(
                         "Error: Input MeanBaseplateGrainSize must be no smaller than the CA cell size");
             }
@@ -426,7 +426,7 @@ struct Inputs {
                 }
                 if (input_data["Substrate"].contains("MeanPowderGrainSize")) {
                     substrate.powder_grain_spacing = input_data["Substrate"]["MeanPowderGrainSize"];
-                    if ((id == 0) && (substrate.powder_grain_spacing < domain.deltax))
+                    if (substrate.powder_grain_spacing < cell_size_microns)
                         throw std::runtime_error(
                             "Error: Input MeanPowderGrainSize must be no smaller than the CA cell size");
                 }
