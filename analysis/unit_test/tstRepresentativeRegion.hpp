@@ -13,6 +13,7 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Test {
@@ -282,5 +283,53 @@ TEST(TEST_CATEGORY, representative_region) {
     testConstructRepresentativeRegion_Volume();
     testConstructRepresentativeRegion_Area();
     testCollectGrainStats();
+}
+
+TEST(TEST_CATEGORY, ipf_cross_section_inclusive_bounds) {
+    using memory_space = TEST_MEMSPACE;
+    const std::string orientation_file = checkFileInstalled("GrainOrientationVectors.csv", 0);
+    Orientation<memory_space> orientation(0, {orientation_file}, true);
+    const int nx = 4, ny = 5, nz = 6;
+    const double deltax = 1.0e-6;
+    std::vector<double> xyz_bounds = {0.0, 0.0, 0.0, (nx - 1) * deltax, (ny - 1) * deltax, (nz - 1) * deltax};
+    Kokkos::View<int ***, Kokkos::HostSpace> grain_id("grain_id", nz, nx, ny);
+    Kokkos::View<short ***, Kokkos::HostSpace> phase_id("phase_id", nz, nx, ny);
+    Kokkos::deep_copy(grain_id, 1);
+
+    for (const std::string plane : {"XY", "XZ", "YZ"}) {
+        SCOPED_TRACE(plane);
+        nlohmann::json region_data = {
+            {"units", "Cells"}, {"xBounds", {1, 3}}, {"yBounds", {1, 4}}, {"zBounds", {2, 5}}};
+        if (plane == "XY")
+            region_data["zBounds"] = {2, 2};
+        else if (plane == "XZ")
+            region_data["yBounds"] = {1, 1};
+        else
+            region_data["xBounds"] = {1, 1};
+
+        nlohmann::json analysis_data;
+        analysis_data["Regions"][plane] = region_data;
+        RepresentativeRegion region(analysis_data, plane, nx, ny, nz, deltax, xyz_bounds, grain_id, phase_id);
+        const std::string base_filename = "TestIPFBounds_" + plane;
+        region.writeIPFColoredCrossSection(base_filename, grain_id, phase_id, orientation, deltax);
+
+        std::ifstream output(base_filename + "_IPFCrossSectionData.txt");
+        ASSERT_TRUE(output.is_open());
+        std::vector<std::pair<double, double>> actual, expected;
+        double euler1, euler2, euler3, coord1, coord2;
+        int phase;
+        while (output >> euler1 >> euler2 >> euler3 >> phase >> coord1 >> coord2)
+            actual.emplace_back(coord1, coord2);
+        EXPECT_TRUE(output.eof());
+
+        const int first_high = plane == "YZ" ? 4 : 3;
+        const int second_low = plane == "XY" ? 1 : 2;
+        const int second_high = plane == "XY" ? 4 : 5;
+        for (int i = 1; i <= first_high; ++i)
+            for (int j = second_low; j <= second_high; ++j)
+                expected.emplace_back(i, j);
+        EXPECT_EQ(actual.size(), region.region_size_cells);
+        EXPECT_EQ(actual, expected);
+    }
 }
 } // end namespace Test
