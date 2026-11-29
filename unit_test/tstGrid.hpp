@@ -207,4 +207,19 @@ TEST(TEST_CATEGORY, bounds_init_test) {
     testFindXYZBounds(true, false);
     testFindXYZBounds(false, true);
 }
+
+TEST(TEST_CATEGORY, truncated_binary_temperature_bounds) {
+    int id;
+    MPI_Comm_rank(MPI_COMM_WORLD, &id);
+    const std::string filename = "TruncatedTemperature" + std::to_string(id) + ".catemp";
+    const std::array<double, 6> first = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+    const std::array<double, 3> truncated = {100.0, 200.0, 300.0};
+    {
+        std::ofstream file(filename, std::ios::binary);
+        file.write(reinterpret_cast<const char *>(first.data()), first.size() * sizeof(double));
+        file.write(reinterpret_cast<const char *>(truncated.data()), truncated.size() * sizeof(double));
+    }
+    Grid grid;
+    EXPECT_THROW(grid.parseTemperatureCoordinateMinMax(filename, true), std::runtime_error);
+}
 } // end namespace Test

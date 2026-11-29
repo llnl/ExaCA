@@ -258,7 +258,7 @@ struct Grid {
 
         std::array<double, 6> xyz_min_max;
         std::ifstream temperature_filestream;
-        temperature_filestream.open(tempfile_thislayer);
+        temperature_filestream.open(tempfile_thislayer, binary_input_data ? std::ios::binary : std::ios::in);
         std::size_t vals_per_line;
 
         // Binary temperature data should contain only the six columns of interest
@@ -279,18 +279,12 @@ struct Grid {
             z_coordinates(xyz_point_count_estimate);
         long unsigned int xyz_point_counter = 0;
         if (binary_input_data) {
-            while (!temperature_filestream.eof()) {
-                // Get x from the binary string, or, if no data is left, exit the file read
-                double x_value = readBinaryData<double>(temperature_filestream);
-                if (!(temperature_filestream))
-                    break;
-                // Store the x value that was read, and parse the y and z values
-                x_coordinates[xyz_point_counter] = x_value;
-                y_coordinates[xyz_point_counter] = readBinaryData<double>(temperature_filestream);
-                z_coordinates[xyz_point_counter] = readBinaryData<double>(temperature_filestream);
-                // Ignore the tm, tl, cr values associated with this x, y, z
-                unsigned char temp[3 * sizeof(double)];
-                temperature_filestream.read(reinterpret_cast<char *>(temp), 3 * sizeof(double));
+            std::array<double, 6> record;
+            while (readBinaryTemperatureRecord(temperature_filestream, record)) {
+                // Only the coordinates of a complete temperature record are needed for the bounds
+                x_coordinates[xyz_point_counter] = record[0];
+                y_coordinates[xyz_point_counter] = record[1];
+                z_coordinates[xyz_point_counter] = record[2];
                 xyz_point_counter++;
                 if (xyz_point_counter == x_coordinates.size()) {
                     x_coordinates.resize(xyz_point_counter + xyz_point_count_estimate);

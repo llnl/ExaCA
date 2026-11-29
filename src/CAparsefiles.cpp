@@ -12,6 +12,7 @@
 #include <iostream>
 #include <random>
 #include <regex>
+#include <stdexcept>
 
 // Functions that are used to simplify the parsing of input files, either by ExaCA or related utilities
 
@@ -161,14 +162,12 @@ std::size_t checkForHeaderValues(std::string header_line) {
     std::vector<std::string> header_values(header_size, "");
     splitString(header_line, header_values, header_size);
 
-    std::vector<std::vector<std::string>> expected_values = {
-        {"x",  "x(m)"},
-        {"y",  "y(m)"},
-        {"z",  "z(m)"},
-        {"tm", "tm(s)"},
-        {"tl", "tl(s)", "ts", "ts(s)"},
-        {"r",  "r(k/s)", "cr", "cr(k/s)"}
-    };
+    std::vector<std::vector<std::string>> expected_values = {{"x", "x(m)"},
+                                                             {"y", "y(m)"},
+                                                             {"z", "z(m)"},
+                                                             {"tm", "tm(s)"},
+                                                             {"tl", "tl(s)", "ts", "ts(s)"},
+                                                             {"r", "r(k/s)", "cr", "cr(k/s)"}};
     std::size_t num_expected_values = expected_values.size();
     if (num_expected_values > header_size)
         throw std::runtime_error("Error: Fewer values than expected found in temperature file header");
@@ -195,4 +194,13 @@ void skipLines(std::ifstream &input_data_stream, const int n_lines) {
     std::string dummy_str;
     for (int line = 0; line < n_lines; line++)
         getline(input_data_stream, dummy_str);
+}
+
+// Binary temperature records consist of exactly six doubles: x, y, z, tm, tl, cr.
+bool readBinaryTemperatureRecord(std::istream &input_data_stream, std::array<double, 6> &record) {
+    if (input_data_stream.read(reinterpret_cast<char *>(record.data()), record.size() * sizeof(double)))
+        return true;
+    if (input_data_stream.eof() && !input_data_stream.bad() && input_data_stream.gcount() == 0)
+        return false;
+    throw std::runtime_error("Error: Incomplete or unreadable binary temperature record");
 }
