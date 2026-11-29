@@ -283,4 +283,37 @@ TEST(TEST_CATEGORY, representative_region) {
     testConstructRepresentativeRegion_Area();
     testCollectGrainStats();
 }
+
+TEST(TEST_CATEGORY, validate_region_bounds) {
+    const int nx = 4, ny = 5, nz = 6;
+    const double deltax = 1.0e-6;
+    const std::vector<double> xyz_bounds = {-deltax, 0.0, 0.0, 2 * deltax, 4 * deltax, 5 * deltax};
+    Kokkos::View<int ***, Kokkos::HostSpace> grain_id("grain_id", nz, nx, ny);
+    Kokkos::View<short ***, Kokkos::HostSpace> phase_id("phase_id", nz, nx, ny);
+    nlohmann::json analysis_data = {{"Regions", {{"Test", {{"units", "Cells"}}}}}};
+    RepresentativeRegion region(analysis_data, "Test", nx, ny, nz, deltax, xyz_bounds, grain_id, phase_id);
+
+    auto check_bounds = [&](const nlohmann::json &data) {
+        region.setUnits(data);
+        region.convertBounds(data, deltax, xyz_bounds, nx, ny, nz);
+    };
+
+    for (const std::string axis : {"xBounds", "yBounds", "zBounds"}) {
+        SCOPED_TRACE(axis);
+        EXPECT_THROW(check_bounds({{"units", "Cells"}, {axis, {-1, 1}}}), std::runtime_error);
+        EXPECT_THROW(check_bounds({{"units", "Cells"}, {axis, {0, 6}}}), std::runtime_error);
+        EXPECT_THROW(check_bounds({{"units", "Cells"}, {axis, {2, 1}}}), std::runtime_error);
+        EXPECT_THROW(check_bounds({{"units", "Cells"}, {axis, {0, 1, 2}}}), std::runtime_error);
+        EXPECT_THROW(check_bounds({{"units", "Cells"}, {axis, {0}}}), std::runtime_error);
+        EXPECT_THROW(check_bounds({{"units", "Cells"}, {axis, {"bad", 1}}}), std::runtime_error);
+    }
+    EXPECT_THROW(check_bounds({{"units", "Meters"}, {"xBounds", {-2.0e-6, 0.0}}}), std::runtime_error);
+    EXPECT_THROW(check_bounds({{"units", "Meters"}, {"xBounds", {0.0, 3.0e-6}}}), std::runtime_error);
+    EXPECT_THROW(check_bounds({{"units", "Meters"}, {"xBounds", {1.0e-6, 0.0}}}), std::runtime_error);
+
+    EXPECT_NO_THROW(check_bounds({{"units", "Meters"}, {"xBounds", {-1.0e-6, 2.0e-6}}}));
+    EXPECT_EQ(region.x_bounds_cells, (std::vector<int>{0, 3}));
+    EXPECT_NO_THROW(check_bounds({{"units", "Cells"}, {"zBounds", {5, 5}}}));
+    EXPECT_EQ(region.z_bounds_cells, (std::vector<int>{5, 5}));
+}
 } // end namespace Test
