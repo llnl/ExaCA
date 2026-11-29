@@ -875,8 +875,8 @@ struct RepresentativeRegion {
         std::ofstream grainplot_ipf;
         grainplot_ipf.open(fname_ipf);
         grainplot_ipf << std::fixed << std::setprecision(6);
-        for (int index_1 = index_1_low; index_1 < index_1_high; index_1++) {
-            for (int index_2 = index_2_low; index_2 < index_2_high; index_2++) {
+        for (int index_1 = index_1_low; index_1 <= index_1_high; index_1++) {
+            for (int index_2 = index_2_low; index_2 <= index_2_high; index_2++) {
                 // How do index_1, index_2, and out of plane location correspond to grain_id(Z loc, X loc, y_loc)?
                 int z_loc, x_loc, y_loc;
                 if (region_orientation == "XY") {
