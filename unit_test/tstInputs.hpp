@@ -343,13 +343,17 @@ TEST(TEST_CATEGORY, inputs) {
     testInputs(1);
 }
 
-TEST(TEST_CATEGORY, finch_log_layer_metadata) {
+void testLogLayerMetadata(const std::string &simulation_type) {
     int id, np;
     MPI_Comm_rank(MPI_COMM_WORLD, &id);
     MPI_Comm_size(MPI_COMM_WORLD, &np);
     Inputs inputs;
-    inputs.simulation_type = "FromFinch";
-    inputs.print.base_filename = "TestFinchLogLayerMetadata";
+    inputs.simulation_type = simulation_type;
+    inputs.print.base_filename = "Test" + simulation_type + "LogLayerMetadata";
+    if (simulation_type == "FromFile") {
+        inputs.temperature.temp_files_in_series = 1;
+        inputs.temperature.temp_paths = {"DummyTemperature.txt"};
+    }
     inputs.irf.phase_names = {"default"};
     inputs.grain_orientation_file = {"GrainOrientationVectors.csv"};
     inputs.domain.number_of_layers = 3;
@@ -377,6 +381,7 @@ TEST(TEST_CATEGORY, finch_log_layer_metadata) {
         std::ifstream log_file(inputs.print.base_filename + ".json");
         ASSERT_TRUE(log_file.is_open());
         const auto log_data = nlohmann::json::parse(log_file);
+        EXPECT_EQ(log_data.at("SimulationType").get<std::string>(), simulation_type);
         const auto &domain = log_data.at("Domain");
         ASSERT_TRUE(domain.contains("NumberOfLayers"));
         ASSERT_TRUE(domain.contains("LayerOffset"));
@@ -384,4 +389,8 @@ TEST(TEST_CATEGORY, finch_log_layer_metadata) {
         EXPECT_EQ(domain.at("LayerOffset").get<int>(), 2);
     }
 }
+
+TEST(TEST_CATEGORY, from_file_log_layer_metadata) { testLogLayerMetadata("FromFile"); }
+
+TEST(TEST_CATEGORY, finch_log_layer_metadata) { testLogLayerMetadata("FromFinch"); }
 } // end namespace Test
