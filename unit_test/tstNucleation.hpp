@@ -260,28 +260,23 @@ void testNucleateGrain() {
     // Let nucleation events 3 and 4 both occur on time step 4
     nucleation.nucleation_times_host(3) = nucleation.nucleation_times_host(4);
 
-    // Include the case where a potential nucleation event (2) is unsuccessful (time step 2)
-    int unsuccessful_loc_a = 2;
-    cell_type_host(unsuccessful_loc_a) = Active;
-    grain_id_host(unsuccessful_loc_a) = 1;
-
-    // Include the case where 2 potential nucleation events (5 and 6) happen on the same time step (time step 6) - the
-    // first successful, the second unsuccessful
+    // Unsuccessful nucleation events:
+    // 1) One potential nucleation event (2) is unsuccessful (time step 2)
+    // 2) Two potential nucleation events (5 and 6) happen on the same time step (time step 6) - the first successful,
+    // the second unsuccessful 3) Two potential nucleation events (8 and 9) happen on the same time step (time step 8) -
+    // the first unsuccessful, the second successful
+    int unsuccessful_nucleation_locations[3] = {2, 6, 8};
     nucleation.nucleation_times_host(5) = nucleation.nucleation_times_host(6);
-    int unsuccessful_loc_c = 6;
-    cell_type_host(unsuccessful_loc_c) = Active;
-    grain_id_host(unsuccessful_loc_c) = 2;
-
-    // Include the case where 2 potential nucleation events (8 and 9) happen on the same time step (time step 8) - the
-    // first unsuccessful, the second successful
     nucleation.nucleation_times_host(8) = nucleation.nucleation_times_host(9);
-    int unsuccessful_loc_b = 8;
-    cell_type_host(unsuccessful_loc_b) = Active;
-    grain_id_host(unsuccessful_loc_b) = 3;
-
+    // Assign cell types and grain IDs associated with unsuccessful nucleation events on the device
+    grain_id = celldata.getGrainIDSubview(grid);
+    Kokkos::parallel_for(
+        "loadFailedNucleation", 3, KOKKOS_LAMBDA(const int &i) {
+            const int unsuccessful_loc = unsuccessful_nucleation_locations[i];
+            grain_id(unsuccessful_loc) = i + 1;
+            celldata.cell_type(unsuccessful_loc) = Active;
+        });
     // Copy host views to device
-    celldata.cell_type = Kokkos::create_mirror_view_and_copy(TEST_MEMSPACE(), cell_type_host);
-    grain_id = Kokkos::create_mirror_view_and_copy(TEST_MEMSPACE(), grain_id_host);
     nucleation.nuclei_locations = Kokkos::create_mirror_view_and_copy(TEST_MEMSPACE(), nuclei_locations_host);
     nucleation.nuclei_grain_id = Kokkos::create_mirror_view_and_copy(TEST_MEMSPACE(), nuclei_grain_id_host);
 
