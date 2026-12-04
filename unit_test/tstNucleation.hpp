@@ -265,7 +265,7 @@ void testNucleateGrain() {
     // 2) Two potential nucleation events (5 and 6) happen on the same time step (time step 6) - the first successful,
     // the second unsuccessful 3) Two potential nucleation events (8 and 9) happen on the same time step (time step 8) -
     // the first unsuccessful, the second successful
-    int unsuccessful_nucleation_locations[3] = {2, 6, 8};
+    Kokkos::Array<int, 3> unsuccessful_nucleation_locations = {2, 6, 8};
     nucleation.nucleation_times_host(5) = nucleation.nucleation_times_host(6);
     nucleation.nucleation_times_host(8) = nucleation.nucleation_times_host(9);
     // Assign cell types and grain IDs associated with unsuccessful nucleation events on the device
