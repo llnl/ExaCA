@@ -1,0 +1,39 @@
+name: Nix Build
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/Nix.yml'
+      - 'envs/nix/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'analysis/**'
+      - 'examples/**'
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/Nix.yml'
+      - 'envs/nix/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'analysis/**'
+      - 'examples/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v32
+      # The derivation runs the small directional solidification smoke test.
+      - name: Build ExaCA with locked dependencies
+        run: nix build --no-update-lock-file --print-build-logs "git+file://$PWD?dir=envs/nix"
