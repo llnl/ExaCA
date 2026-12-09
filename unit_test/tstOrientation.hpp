@@ -103,7 +103,7 @@ void testConvertGrainIDForBuffer() {
             int my_grain_number = getGrainNumber(grain_id(n), n_grain_orientations);
             grain_id_converted[n] = getGrainID(my_grain_orientation, my_grain_number, n_grain_orientations);
         });
-    auto grain_id_converted_host = Kokkos::create_mirror_view(Kokkos::HostSpace(), grain_id_converted);
+    auto grain_id_converted_host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), grain_id_converted);
     for (int n = 0; n < total_n_grain_id_values; n++)
         EXPECT_EQ(grain_id_v[n], grain_id_converted_host(n));
 }

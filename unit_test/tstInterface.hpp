@@ -532,7 +532,9 @@ void testRemeltActivateCells() {
 
     // Initialize cell/temperature/orientation structures
     CellData<memory_space> celldata(grid, inputs.substrate);
-    auto grain_id = celldata.getGrainIDSubview(grid);
+    // Initialize grain ID to 1 in all cells, and cell type to Solid in all cells
+    Kokkos::deep_copy(celldata.grain_id_all_layers, 1);
+    Kokkos::deep_copy(celldata.cell_type, Solid);
     Temperature<memory_space> temperature(grid, inputs.temperature, inputs.print);
     std::string grain_orientation_file_tmp = checkFileInstalled("GrainOrientationVectors.csv", id);
     std::vector<std::string> grain_orientation_file;
@@ -549,8 +551,6 @@ void testRemeltActivateCells() {
     std::vector<float> cooling_rate_read(temperature.num_liquidus_times_this_layer);
     int liq_event_count = 0;
     for (int index = 0; index < grid.domain_size; index++) {
-        grain_id(index) = 1;
-        celldata.cell_type(index) = Solid;
         // Cell coordinates on this rank in X, Y, and Z (GlobalZ = relative to domain bottom)
         int coord_z = grid.getCoordZ(index);
         int coord_y = grid.getCoordY(index);
