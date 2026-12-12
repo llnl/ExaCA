@@ -725,8 +725,9 @@ struct Inputs {
             print.interlayer_solidification_event_counter = true;
         if (print_fields_interlayer[13])
             print.interlayer_number_of_solidification_events = true;
-        if ((print.interlayer_grain_id) || (print.interlayer_phase_id) || (print.interlayer_undercooling_current) ||
-            (print.interlayer_undercooling_solidification_start))
+        if ((print.interlayer_grain_id) || (print.interlayer_layer_id) || (print.interlayer_phase_id) ||
+            (print.interlayer_undercooling_current) || (print.interlayer_undercooling_solidification_start) ||
+            (print.interlayer_melt_pool_edge))
             print.interlayer_full = true;
         // First 7 inputs are full domain inputs - check if any of the others were toggled
         int num_interlayer_current_inputs = print_fields_interlayer.size();
