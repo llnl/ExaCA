@@ -342,4 +342,38 @@ TEST(TEST_CATEGORY, inputs) {
     testInputs(0);
     testInputs(1);
 }
+
+TEST(TEST_CATEGORY, substrate_grain_size_units) {
+    const std::string filename = "TestSubstrateGrainSizeUnits.json";
+    writeTestData(filename, 0);
+    std::ifstream original(filename);
+    auto data = nlohmann::json::parse(original);
+    original.close();
+    data["Domain"]["CellSize"] = 2.5;
+    auto &substrate = data["Substrate"];
+    substrate.erase("SubstrateFilename");
+    substrate.erase("PowderDensity");
+    auto read_inputs = [&]() {
+        std::ofstream output(filename);
+        output << data.dump();
+        output.close();
+        return Inputs(0, filename);
+    };
+
+    for (const std::string field : {"MeanBaseplateGrainSize", "MeanSize", "MeanPowderGrainSize"}) {
+        SCOPED_TRACE(field);
+        substrate.erase("MeanBaseplateGrainSize");
+        substrate.erase("MeanSize");
+        substrate.erase("MeanPowderGrainSize");
+        if (field == "MeanPowderGrainSize")
+            substrate["MeanBaseplateGrainSize"] = 25.0;
+
+        substrate[field] = 1.25;
+        EXPECT_THROW(read_inputs(), std::runtime_error);
+        substrate[field] = 2.5;
+        EXPECT_NO_THROW(read_inputs());
+        substrate[field] = 3.0;
+        EXPECT_NO_THROW(read_inputs());
+    }
+}
 } // end namespace Test
