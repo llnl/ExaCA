@@ -391,7 +391,9 @@ struct Inputs {
             }
             else {
                 // Should the baseplate microstructure be extended through the powder layers? Default is false
-                if (input_data["Substrate"].contains("ExtendSubstrateThroughPower"))
+                if (input_data["Substrate"].contains("ExtendSubstrateThroughPowder"))
+                    substrate.baseplate_through_powder = input_data["Substrate"]["ExtendSubstrateThroughPowder"];
+                else if (input_data["Substrate"].contains("ExtendSubstrateThroughPower"))
                     substrate.baseplate_through_powder = input_data["Substrate"]["ExtendSubstrateThroughPower"];
                 // defaults to a unique grain at each site in the powder layers if not given
                 if (input_data["Substrate"].contains("PowderDensity")) {
