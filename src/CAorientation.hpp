@@ -136,7 +136,7 @@ struct Orientation {
                 for (int i = 0; i < n_grain_orientations; i++) {
                     for (int comp = 0; comp < vals_per_line; comp++)
                         orientation_data_host(vals_per_line * i + comp, 1) =
-                            orientation_data_host(vals_per_line * orientation_permutation_vector[i] + comp, 1);
+                            orientation_data_host(vals_per_line * orientation_permutation_vector[i] + comp, 0);
                 }
             }
         }
