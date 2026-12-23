@@ -349,14 +349,6 @@ void testInputs(int print_version) {
         nlohmann::json test_input_data = nlohmann::json::parse(input_data_stream);
     }
 }
-//---------------------------------------------------------------------------//
-// RUN TESTS
-//---------------------------------------------------------------------------//
-TEST(TEST_CATEGORY, inputs) {
-    // input argument: test for two different print versions for last input file
-    testInputs(0);
-    testInputs(1);
-}
 
 void testLogLayerMetadata(const std::string &simulation_type) {
     int id, np;
@@ -370,7 +362,7 @@ void testLogLayerMetadata(const std::string &simulation_type) {
         inputs.temperature.temp_paths = {"DummyTemperature.txt"};
     }
     inputs.irf.phase_names = {"default"};
-    inputs.grain_orientation_file = {"GrainOrientationVectors.csv"};
+    inputs.crystal_orientation_file = {"CrystalOrientationVectors.csv"};
     inputs.domain.number_of_layers = 3;
     inputs.domain.layer_height = 2;
     inputs.domain.deltat = 1.0e-6;
@@ -408,4 +400,12 @@ void testLogLayerMetadata(const std::string &simulation_type) {
 TEST(TEST_CATEGORY, from_file_log_layer_metadata) { testLogLayerMetadata("FromFile"); }
 
 TEST(TEST_CATEGORY, finch_log_layer_metadata) { testLogLayerMetadata("FromFinch"); }
+//---------------------------------------------------------------------------//
+// RUN TESTS
+//---------------------------------------------------------------------------//
+TEST(TEST_CATEGORY, inputs) {
+    // input argument: test for two different print versions for last input file
+    testInputs(0);
+    testInputs(1);
+}
 } // end namespace Test
