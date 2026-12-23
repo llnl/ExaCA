@@ -120,13 +120,13 @@ TEST(TEST_CATEGORY, orientation) {
 
 TEST(TEST_CATEGORY, shared_orientation_file_permutation) {
     using memory_space = TEST_MEMSPACE;
-    const std::string filename = checkFileInstalled("GrainOrientationVectors.csv", 0);
+    const std::string filename = checkFileInstalled("CrystalOrientationVectors.csv", 0);
     const unsigned long seed = 42;
     Orientation<memory_space> reference(0, {filename}, true);
     Orientation<memory_space> shuffled(0, {filename, filename}, true, seed, 2, true);
-    ASSERT_EQ(shuffled.n_grain_orientations, reference.n_grain_orientations);
-    std::vector<int> permutation(reference.n_grain_orientations);
-    for (int i = 0; i < reference.n_grain_orientations; ++i)
+    ASSERT_EQ(shuffled.n_crystal_orientations, reference.n_crystal_orientations);
+    std::vector<int> permutation(reference.n_crystal_orientations);
+    for (int i = 0; i < reference.n_crystal_orientations; ++i)
         permutation[i] = i;
     std::mt19937_64 generator(seed);
     std::shuffle(permutation.begin(), permutation.end(), generator);
@@ -134,7 +134,7 @@ TEST(TEST_CATEGORY, shared_orientation_file_permutation) {
     auto reference_vectors = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), reference.grain_unit_vector);
     auto shuffled_vectors = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), shuffled.grain_unit_vector);
     auto check_permutation = [&](const auto &original, const auto &result, int components) {
-        for (int i = 0; i < reference.n_grain_orientations; ++i) {
+        for (int i = 0; i < reference.n_crystal_orientations; ++i) {
             for (int comp = 0; comp < components; ++comp) {
                 ASSERT_FLOAT_EQ(result(i * components + comp, 0), original(i * components + comp, 0));
                 ASSERT_FLOAT_EQ(result(i * components + comp, 1), original(permutation[i] * components + comp, 0));
