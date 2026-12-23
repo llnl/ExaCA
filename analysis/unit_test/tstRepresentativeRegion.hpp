@@ -279,15 +279,9 @@ void testCollectGrainStats() {
 //---------------------------------------------------------------------------//
 // RUN TESTS
 //---------------------------------------------------------------------------//
-TEST(TEST_CATEGORY, representative_region) {
-    testConstructRepresentativeRegion_Volume();
-    testConstructRepresentativeRegion_Area();
-    testCollectGrainStats();
-}
-
 TEST(TEST_CATEGORY, ipf_cross_section_inclusive_bounds) {
     using memory_space = TEST_MEMSPACE;
-    const std::string orientation_file = checkFileInstalled("GrainOrientationVectors.csv", 0);
+    const std::string orientation_file = checkFileInstalled("CrystalOrientationVectors.csv", 0);
     Orientation<memory_space> orientation(0, {orientation_file}, true);
     const int nx = 4, ny = 5, nz = 6;
     const double deltax = 1.0e-6;
@@ -331,5 +325,11 @@ TEST(TEST_CATEGORY, ipf_cross_section_inclusive_bounds) {
         EXPECT_EQ(actual.size(), region.region_size_cells);
         EXPECT_EQ(actual, expected);
     }
+}
+
+TEST(TEST_CATEGORY, representative_region) {
+    testConstructRepresentativeRegion_Volume();
+    testConstructRepresentativeRegion_Area();
+    testCollectGrainStats();
 }
 } // end namespace Test
