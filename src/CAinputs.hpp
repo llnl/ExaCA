@@ -388,7 +388,7 @@ struct Inputs {
                                   << std::endl;
                 }
                 // Check that baseplate_grain_spacing is valid
-                if (substrate.baseplate_grain_spacing < cell_size_microns)
+                if ((id == 0) && (substrate.baseplate_grain_spacing < cell_size_microns))
                     throw std::runtime_error(
                         "Error: Input MeanBaseplateGrainSize must be no smaller than the CA cell size");
             }
@@ -434,7 +434,7 @@ struct Inputs {
                 }
                 if (input_data["Substrate"].contains("MeanPowderGrainSize")) {
                     substrate.powder_grain_spacing = input_data["Substrate"]["MeanPowderGrainSize"];
-                    if (substrate.powder_grain_spacing < cell_size_microns)
+                    if ((id == 0) && (substrate.powder_grain_spacing < cell_size_microns))
                         throw std::runtime_error(
                             "Error: Input MeanPowderGrainSize must be no smaller than the CA cell size");
                 }

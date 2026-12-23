@@ -352,12 +352,6 @@ void testInputs(int print_version) {
 //---------------------------------------------------------------------------//
 // RUN TESTS
 //---------------------------------------------------------------------------//
-TEST(TEST_CATEGORY, inputs) {
-    // input argument: test for two different print versions for last input file
-    testInputs(0);
-    testInputs(1);
-}
-
 TEST(TEST_CATEGORY, substrate_grain_size_units) {
     const std::string filename = "TestSubstrateGrainSizeUnits.json";
     writeTestData(filename, 0);
@@ -386,9 +380,15 @@ TEST(TEST_CATEGORY, substrate_grain_size_units) {
         substrate[field] = 1.25;
         EXPECT_THROW(read_inputs(), std::runtime_error);
         substrate[field] = 2.5;
-        EXPECT_NO_THROW(read_inputs());
+        EXPECT_DOUBLE_EQ(read_inputs().domain.deltax, 2.5e-6);
         substrate[field] = 3.0;
         EXPECT_NO_THROW(read_inputs());
     }
+}
+
+TEST(TEST_CATEGORY, inputs) {
+    // input argument: test for two different print versions for last input file
+    testInputs(0);
+    testInputs(1);
 }
 } // end namespace Test
