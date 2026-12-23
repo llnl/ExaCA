@@ -352,6 +352,40 @@ void testInputs(int print_version) {
 //---------------------------------------------------------------------------//
 // RUN TESTS
 //---------------------------------------------------------------------------//
+TEST(TEST_CATEGORY, substrate_grain_size_units) {
+    const std::string filename = "TestSubstrateGrainSizeUnits.json";
+    writeTestData(filename, 0);
+    std::ifstream original(filename);
+    auto data = nlohmann::json::parse(original);
+    original.close();
+    data["Domain"]["CellSize"] = 2.5;
+    auto &substrate = data["Substrate"];
+    substrate.erase("SubstrateFilename");
+    substrate.erase("PowderDensity");
+    auto read_inputs = [&]() {
+        std::ofstream output(filename);
+        output << data.dump();
+        output.close();
+        return Inputs(0, filename);
+    };
+
+    for (const std::string field : {"MeanBaseplateGrainSize", "MeanSize", "MeanPowderGrainSize"}) {
+        SCOPED_TRACE(field);
+        substrate.erase("MeanBaseplateGrainSize");
+        substrate.erase("MeanSize");
+        substrate.erase("MeanPowderGrainSize");
+        if (field == "MeanPowderGrainSize")
+            substrate["MeanBaseplateGrainSize"] = 25.0;
+
+        substrate[field] = 1.25;
+        EXPECT_THROW(read_inputs(), std::runtime_error);
+        substrate[field] = 2.5;
+        EXPECT_DOUBLE_EQ(read_inputs().domain.deltax, 2.5e-6);
+        substrate[field] = 3.0;
+        EXPECT_NO_THROW(read_inputs());
+    }
+}
+
 TEST(TEST_CATEGORY, inputs) {
     // input argument: test for two different print versions for last input file
     testInputs(0);
