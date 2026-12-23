@@ -125,7 +125,7 @@ jobs:
         with:
           repository: ORNL-MDF/Finch
           # This is after the capability to extract multilayer temperature data was added
-          ref: 9f79a05ca6ff4fe31525161859e074ea881fc2b6
+          ref: 6b70474519cf01ab99e1344fbf25f0d9dd9e9d6e
           path: finch
       - name: Build Finch
         if: ${{ matrix.heat_transfer == 'Finch' }}
