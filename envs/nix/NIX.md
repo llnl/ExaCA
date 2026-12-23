@@ -10,6 +10,17 @@ To get a shell with ExaCA temporarily installed, run:
     # ExaCA now available
     $ ExaCA --help
 
+The default package uses the Serial Kokkos backend. On supported Linux
+systems, an OpenMP variant is also available:
+
+    $ nix shell 'github:LLNL/ExaCA?dir=envs/nix#exaca-openmp'
+    $ OMP_NUM_THREADS=2 ExaCA path/to/input.json
+
+From a local checkout, build the OpenMP variant (including its smoke check)
+with:
+
+    $ nix build './envs/nix#exaca-openmp'
+
 To install this permanently, run:
 
     $ nix profile install github:LLNL/ExaCA?dir=envs/nix
