@@ -18,6 +18,21 @@
 #include <vector>
 
 namespace Test {
+TEST(TEST_CATEGORY, ascii_scalar_read_errors) {
+    std::istringstream valid("-2 0 3.5");
+    EXPECT_EQ(parseASCIIData<int>(valid), -2);
+    EXPECT_EQ(parseASCIIData<short>(valid), 0);
+    EXPECT_FLOAT_EQ(parseASCIIData<float>(valid), 3.5f);
+    EXPECT_THROW(parseASCIIData<int>(valid), std::runtime_error);
+
+    std::istringstream missing("   ");
+    EXPECT_THROW(parseASCIIData<float>(missing), std::runtime_error);
+    std::istringstream invalid("invalid");
+    EXPECT_THROW(parseASCIIData<int>(invalid), std::runtime_error);
+    std::istringstream overflow("99999999999999999999999");
+    EXPECT_THROW(parseASCIIData<short>(overflow), std::runtime_error);
+}
+
 //---------------------------------------------------------------------------//
 // file_read_tests
 //---------------------------------------------------------------------------//
