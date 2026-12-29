@@ -4,8 +4,21 @@
 Running the `ExaCA-GrainAnalysis` executable after generation of an ExaCA data set (i.e., a .vtk file that at minimum contains the field `GrainID`, and the associated .json file of log info) allows additional insights into the microstructure generated. When running the analysis script, the path to and name of an associated analysis inputs file, as well as the path to and base name of the microstructure to be analyzed, should be given on the command line. For example:
 
 ```
-./build/install/bin/ExaCA-GrainAnalysis analysis/examples/AnalyzeDirS.txt TestProblemDirS
+./build/install/bin/ExaCA-GrainAnalysis analysis/examples/AnalyzeDirS.json TestProblemDirS
 ```
+
+### Analyzing intermediate output
+
+Intralayer VTK files contain only the current simulated layer, so their dimensions and origin can differ from the final microstructure. Interlayer output includes material up to the top of the current layer. See the [output field list](../README.md#output-and-post-processing-analysis) for the available fields.
+
+To analyze an intermediate snapshot:
+
+1. Include `GrainID` in the requested output fields, as well as `LayerID` if distinguishing melted and unmelted cells and `PhaseID` for two-phase analysis.
+2. Copy the intermediate VTK file and the final simulation JSON log to the same base filename (for example, `snapshot.vtk` and `snapshot.json`). Keep the original log unchanged.
+3. In the copied log's `Domain` section, set `Nx`, `Ny`, and `Nz` to the three values from the VTK `DIMENSIONS` line. Update `XBounds`, `YBounds`, and `ZBounds` using the VTK `ORIGIN` and `SPACING`: each lower bound is its origin coordinate, and its upper bound is the origin plus (dimension minus one) times the spacing.
+4. Use an analysis input JSON with region bounds inside the snapshot. For pole figure or inverse pole figure map data, set `PrintPoleFigureYN` or `PrintInversePoleFigureMapYN` to `true` for a compatible region, as described below. Run `ExaCA-GrainAnalysis` with the analysis input and `snapshot` as the dataset base name.
+
+The resulting grain statistics and orientation data describe the intermediate snapshot, including any material that has not yet solidified. They should not be interpreted as final-state measurements.
 
 The analysis files, such as `examples/AnalyzeDirS.json`, allow analysis of multiple regions of the microstructure. Under the top level header `Regions`, the user-specified names of the regions for analysis are given (in the case of `examples/AnalyzeDirS.json`, these are `RepresentativeVolume`, `XYCross`, and `YZCross`). At the third level, analysis options for each individual region are given.
 
