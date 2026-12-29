@@ -14,6 +14,35 @@
 #include <vector>
 
 namespace Test {
+
+TEST(TEST_CATEGORY, interlayer_schedule) {
+    auto input_data = nlohmann::json::parse(R"({
+        "Printing": {
+            "PathToOutput": "",
+            "OutputFile": "Test",
+            "Interlayer": {"Fields": ["GrainID"]}
+        }
+    })");
+    for (int increment : {0, -1}) {
+        Inputs inputs;
+        inputs.domain.number_of_layers = 5;
+        input_data["Printing"]["Interlayer"]["Increment"] = increment;
+        EXPECT_THROW(inputs.getPrintDataFromInputFile(input_data, 0), std::runtime_error);
+    }
+
+    input_data["Printing"]["Interlayer"]["Increment"] = 2;
+    Inputs regular_schedule;
+    regular_schedule.domain.number_of_layers = 5;
+    regular_schedule.getPrintDataFromInputFile(input_data, 0);
+    EXPECT_EQ(regular_schedule.print.print_layer_number, (std::vector<int>{0, 2, 4}));
+
+    input_data["Printing"]["Interlayer"].erase("Increment");
+    input_data["Printing"]["Interlayer"]["Layers"] = nlohmann::json::array();
+    Inputs empty_schedule;
+    empty_schedule.domain.number_of_layers = 5;
+    empty_schedule.getPrintDataFromInputFile(input_data, 0);
+    EXPECT_EQ(empty_schedule.print.print_layer_number, (std::vector<int>{4}));
+}
 //---------------------------------------------------------------------------//
 // file_read_tests
 //---------------------------------------------------------------------------//
