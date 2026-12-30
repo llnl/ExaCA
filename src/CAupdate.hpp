@@ -36,7 +36,7 @@ void createOctahedra_NoRemelt(const Grid &grid, CellData<MemorySpace> &celldata,
 
                 const int my_grain_id = grain_id(index);
                 // The orientation for the new grain will depend on its Grain ID
-                const int my_orientation = getGrainOrientation(my_grain_id, orientation.n_grain_orientations);
+                const int my_orientation = getCrystalOrientation(my_grain_id, orientation.n_crystal_orientations);
 
                 temperature.setStartingUndercooling(0, index);
 
@@ -246,7 +246,7 @@ void cellCapture(const int cycle, const bool mpi_parallel, const Grid &grid, con
                                 // Cell capture event
                                 const int my_grain_id = grain_id(index);
                                 const int my_orientation =
-                                    getGrainOrientation(my_grain_id, orientation.n_grain_orientations);
+                                    getCrystalOrientation(my_grain_id, orientation.n_crystal_orientations);
 
                                 // This cell was not at the edge of the temperature field - set indicator to false if
                                 // this is being tracked
@@ -286,7 +286,7 @@ void cellCapture(const int cycle, const bool mpi_parallel, const Grid &grid, con
                                 celldata.cell_type(neighbor_index) = interface.loadGhostNodesSuccess(
                                     mpi_parallel, Active, ActiveFailedBufferLoad, my_grain_id, octahedron_data,
                                     my_phase_id, grid.ny_local, neighbor_coord_x, neighbor_coord_y, neighbor_coord_z,
-                                    grid.at_north_boundary, grid.at_south_boundary, orientation.n_grain_orientations);
+                                    grid.at_north_boundary, grid.at_south_boundary, orientation.n_crystal_orientations);
                             } // End if statement within locked capture loop
                         } // End if statement for outer capture loop
                     } // End if statement over neighbors on the active grid
@@ -313,7 +313,7 @@ void cellCapture(const int cycle, const bool mpi_parallel, const Grid &grid, con
                 interface.createNewOctahedron(index, cell_location, grid.y_offset);
                 // The orientation for the new grain will depend on its Grain ID (nucleated grains have negative
                 // grain_id values)
-                const int my_orientation = getGrainOrientation(my_grain_id, orientation.n_grain_orientations);
+                const int my_orientation = getCrystalOrientation(my_grain_id, orientation.n_crystal_orientations);
                 // Octahedron center is at (cx, cy, cz) - note that the Y coordinate is relative to the domain
                 // origin to keep the coordinate system continuous across ranks
                 const float cx = cell_location[0] + 0.5;
@@ -332,7 +332,7 @@ void cellCapture(const int cycle, const bool mpi_parallel, const Grid &grid, con
                 celldata.cell_type(index) = interface.loadGhostNodesSuccess(
                     mpi_parallel, Active, ActiveFailedBufferLoad, my_grain_id, octahedron_data, my_phase_id,
                     grid.ny_local, cell_location[0], cell_location[1], cell_location[2], grid.at_north_boundary,
-                    grid.at_south_boundary, orientation.n_grain_orientations);
+                    grid.at_south_boundary, orientation.n_crystal_orientations);
             }
             else if (cell_type_old == FutureLiquid) {
                 // This type was assigned to a cell that was recently transformed from active to liquid, due to its
@@ -342,7 +342,7 @@ void cellCapture(const int cycle, const bool mpi_parallel, const Grid &grid, con
                 celldata.cell_type(index) = interface.loadGhostNodesSuccess(
                     mpi_parallel, Liquid, LiquidFailedBufferLoad, 0, octahedron_data, 0, grid.ny_local,
                     cell_location[0], cell_location[1], cell_location[2], grid.at_north_boundary,
-                    grid.at_south_boundary, orientation.n_grain_orientations);
+                    grid.at_south_boundary, orientation.n_crystal_orientations);
             }
         });
     Kokkos::fence();
@@ -351,21 +351,21 @@ void cellCapture(const int cycle, const bool mpi_parallel, const Grid &grid, con
 // Check buffers for overflow and resize/refill as necessary
 template <typename MemorySpace>
 void checkBuffers(const int id, const int cycle, const Grid &grid, CellData<MemorySpace> &celldata,
-                  Interface<MemorySpace> &interface, const int n_grain_orientations) {
+                  Interface<MemorySpace> &interface, const int n_crystal_orientations) {
     // Count the number of cells' in halo regions where the data did not fit into the send buffers
     // Reduce across all ranks, as the same buf_size should be maintained across all ranks
     // If any rank overflowed its buffer size, resize all buffers to the new size plus a padding (default val of 25
     // cells)
     bool resize_performed = interface.resizeBuffers(id, cycle);
     if (resize_performed)
-        refillBuffers(grid, celldata, interface, n_grain_orientations);
+        refillBuffers(grid, celldata, interface, n_crystal_orientations);
 }
 
 // Refill the buffers as necessary starting from the old count size, using the data from cells marked with type
 // ActiveFailedBufferLoad
 template <typename MemorySpace>
 void refillBuffers(const Grid &grid, CellData<MemorySpace> &celldata, Interface<MemorySpace> &interface,
-                   const int n_grain_orientations) {
+                   const int n_crystal_orientations) {
 
     auto grain_id = celldata.getGrainIDSubview(grid);
     auto phase_id = celldata.getPhaseIDSubview(grid);
@@ -386,7 +386,7 @@ void refillBuffers(const Grid &grid, CellData<MemorySpace> &celldata, Interface<
                     celldata.cell_type(index_south_buffer) = interface.loadGhostNodesSuccess(
                         true, Active, ActiveFailedBufferLoad, ghost_grain_id, octahedron_data, ghost_phase_id,
                         grid.ny_local, coord_x, 1, coord_z, grid.at_north_boundary, grid.at_south_boundary,
-                        n_grain_orientations);
+                        n_crystal_orientations);
                     // If data doesn't fit in the buffer after the resize, warn that buffer data may have been lost
                     if (celldata.cell_type(index_south_buffer) == ActiveFailedBufferLoad)
                         interface.checkBufferSize();
@@ -397,7 +397,7 @@ void refillBuffers(const Grid &grid, CellData<MemorySpace> &celldata, Interface<
                     float octahedron_data[4] = {0.0};
                     celldata.cell_type(index_south_buffer) = interface.loadGhostNodesSuccess(
                         true, Liquid, LiquidFailedBufferLoad, 0, octahedron_data, 0, grid.ny_local, coord_x, 1, coord_z,
-                        grid.at_north_boundary, grid.at_south_boundary, n_grain_orientations);
+                        grid.at_north_boundary, grid.at_south_boundary, n_crystal_orientations);
                     // If data doesn't fit in the buffer after the resize, warn that buffer data may have been lost
                     if (celldata.cell_type(index_south_buffer) == LiquidFailedBufferLoad)
                         interface.checkBufferSize();
@@ -414,7 +414,7 @@ void refillBuffers(const Grid &grid, CellData<MemorySpace> &celldata, Interface<
                     celldata.cell_type(index_north_buffer) = interface.loadGhostNodesSuccess(
                         true, Active, ActiveFailedBufferLoad, ghost_grain_id, octahedron_data, ghost_phase_id,
                         grid.ny_local, coord_x, grid.ny_local - 2, coord_z, grid.at_north_boundary,
-                        grid.at_south_boundary, n_grain_orientations);
+                        grid.at_south_boundary, n_crystal_orientations);
                     // If data doesn't fit in the buffer after the resize, warn that buffer data may have been lost
                     if (celldata.cell_type(index_north_buffer) == ActiveFailedBufferLoad)
                         interface.checkBufferSize();
@@ -425,7 +425,7 @@ void refillBuffers(const Grid &grid, CellData<MemorySpace> &celldata, Interface<
                     float octahedron_data[4] = {0.0};
                     celldata.cell_type(index_north_buffer) = interface.loadGhostNodesSuccess(
                         true, Liquid, LiquidFailedBufferLoad, 0, octahedron_data, 0, grid.ny_local, coord_x, 1, coord_z,
-                        grid.at_north_boundary, grid.at_south_boundary, n_grain_orientations);
+                        grid.at_north_boundary, grid.at_south_boundary, n_crystal_orientations);
                     // If data doesn't fit in the buffer after the resize, warn that buffer data may have been lost
                     if (celldata.cell_type(index_north_buffer) == LiquidFailedBufferLoad)
                         interface.checkBufferSize();
@@ -493,7 +493,7 @@ void haloUpdate(const int, const int, const Grid &grid, CellData<MemorySpace> &c
                             int my_grain_orientation = static_cast<int>(interface.buffer_south_recv(buf_position, 2));
                             int my_grain_number = static_cast<int>(interface.buffer_south_recv(buf_position, 3));
                             new_grain_id =
-                                getGrainID(my_grain_orientation, my_grain_number, orientation.n_grain_orientations);
+                                getGrainID(my_grain_orientation, my_grain_number, orientation.n_crystal_orientations);
                             new_octahedron_center_x = interface.buffer_south_recv(buf_position, 4);
                             new_octahedron_center_y = interface.buffer_south_recv(buf_position, 5);
                             new_octahedron_center_z = interface.buffer_south_recv(buf_position, 6);
@@ -521,7 +521,7 @@ void haloUpdate(const int, const int, const Grid &grid, CellData<MemorySpace> &c
                             int my_grain_orientation = static_cast<int>(interface.buffer_north_recv(buf_position, 2));
                             int my_grain_number = static_cast<int>(interface.buffer_north_recv(buf_position, 3));
                             new_grain_id =
-                                getGrainID(my_grain_orientation, my_grain_number, orientation.n_grain_orientations);
+                                getGrainID(my_grain_orientation, my_grain_number, orientation.n_crystal_orientations);
                             new_octahedron_center_x = interface.buffer_north_recv(buf_position, 4);
                             new_octahedron_center_y = interface.buffer_north_recv(buf_position, 5);
                             new_octahedron_center_z = interface.buffer_north_recv(buf_position, 6);
@@ -539,7 +539,7 @@ void haloUpdate(const int, const int, const Grid &grid, CellData<MemorySpace> &c
                         interface.octahedron_center(3 * index) = new_octahedron_center_x;
                         interface.octahedron_center(3 * index + 1) = new_octahedron_center_y;
                         interface.octahedron_center(3 * index + 2) = new_octahedron_center_z;
-                        int my_orientation = getGrainOrientation(grain_id(index), orientation.n_grain_orientations);
+                        int my_orientation = getCrystalOrientation(grain_id(index), orientation.n_crystal_orientations);
                         interface.diagonal_length(index) = static_cast<float>(new_diagonal_length);
                         phase_id(index) = new_phase_id;
                         // Cell center - note that the Y coordinate is relative to the domain origin to keep the

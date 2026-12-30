@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
 std::string removeWhitespace(std::string line, int pos = -1);
@@ -56,7 +57,8 @@ ReadType readBinaryData(std::ifstream &instream, bool swap_endian_yn = false) {
 template <typename ReadType>
 ReadType parseASCIIData(std::istringstream &ss) {
     ReadType read_value;
-    ss >> read_value;
+    if (!(ss >> read_value))
+        throw std::runtime_error("Error: Missing or invalid ASCII scalar value");
     return read_value;
 }
 
