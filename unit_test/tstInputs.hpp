@@ -14,6 +14,35 @@
 #include <vector>
 
 namespace Test {
+
+TEST(TEST_CATEGORY, interlayer_schedule) {
+    auto input_data = nlohmann::json::parse(R"({
+        "Printing": {
+            "PathToOutput": "",
+            "OutputFile": "Test",
+            "Interlayer": {"Fields": ["GrainID"]}
+        }
+    })");
+    for (int increment : {0, -1}) {
+        Inputs inputs;
+        inputs.domain.number_of_layers = 5;
+        input_data["Printing"]["Interlayer"]["Increment"] = increment;
+        EXPECT_THROW(inputs.getPrintDataFromInputFile(input_data, 0), std::runtime_error);
+    }
+
+    input_data["Printing"]["Interlayer"]["Increment"] = 2;
+    Inputs regular_schedule;
+    regular_schedule.domain.number_of_layers = 5;
+    regular_schedule.getPrintDataFromInputFile(input_data, 0);
+    EXPECT_EQ(regular_schedule.print.print_layer_number, (std::vector<int>{0, 2, 4}));
+
+    input_data["Printing"]["Interlayer"].erase("Increment");
+    input_data["Printing"]["Interlayer"]["Layers"] = nlohmann::json::array();
+    Inputs empty_schedule;
+    empty_schedule.domain.number_of_layers = 5;
+    empty_schedule.getPrintDataFromInputFile(input_data, 0);
+    EXPECT_EQ(empty_schedule.print.print_layer_number, (std::vector<int>{4}));
+}
 //---------------------------------------------------------------------------//
 // file_read_tests
 //---------------------------------------------------------------------------//
@@ -25,7 +54,7 @@ void writeTestData(std::string input_filename, int print_version) {
     test_data_file << "{" << std::endl;
     test_data_file << "   \"SimulationType\": \"FromFile\"," << std::endl;
     test_data_file << "   \"MaterialFileName\": \"Inconel625.json\"," << std::endl;
-    test_data_file << "   \"GrainOrientationFile\": \"GrainOrientationVectors.csv\"," << std::endl;
+    test_data_file << "   \"CrystalOrientationFile\": \"CrystalOrientationVectors.csv\"," << std::endl;
     test_data_file << "   \"RandomSeed\": 2," << std::endl;
     test_data_file << "   \"Domain\": {" << std::endl;
     test_data_file << "      \"CellSize\": 1," << std::endl;
@@ -53,7 +82,7 @@ void writeTestData(std::string input_filename, int print_version) {
     test_data_file << "      \"PathToOutput\": \"ExaCA\"," << std::endl;
     test_data_file << "      \"OutputFile\": \"Test\"," << std::endl;
     test_data_file << "      \"PrintBinary\": true," << std::endl;
-    // two different permutations of print outputs
+    // two different permutations of print outputs - deprecated and non-deprecated GrainMisorientation
     if (print_version == 0) {
         test_data_file << "      \"PrintExaConstitSize\": 0," << std::endl;
         test_data_file << "      \"Intralayer\": {" << std::endl;
@@ -72,7 +101,9 @@ void writeTestData(std::string input_filename, int print_version) {
     else if (print_version == 1) {
         test_data_file << "      \"PrintExaConstitSize\": 500," << std::endl;
         test_data_file << "      \"Interlayer\": {" << std::endl;
-        test_data_file << "          \"Fields\": [\"GrainMisorientation\",\"GrainID\",\"LayerID\"]" << std::endl;
+        test_data_file
+            << "          \"Fields\": [\"CrystalMisorientationX\",\"CrystalMisorientationY\",\"GrainID\",\"LayerID\"]"
+            << std::endl;
         test_data_file << "      }" << std::endl;
     }
     test_data_file << "   }" << std::endl;
@@ -178,7 +209,9 @@ void testInputs(int print_version) {
             EXPECT_FALSE(inputs.print.intralayer_idle_frames);
             EXPECT_FALSE(inputs.print.intralayer_grain_id);
             EXPECT_FALSE(inputs.print.intralayer_layer_id);
-            EXPECT_TRUE(inputs.print.intralayer_grain_misorientation);
+            EXPECT_FALSE(inputs.print.intralayer_crystal_misorientation[0]);
+            EXPECT_FALSE(inputs.print.intralayer_crystal_misorientation[1]);
+            EXPECT_TRUE(inputs.print.intralayer_crystal_misorientation[2]);
             EXPECT_FALSE(inputs.print.intralayer_undercooling_current);
             EXPECT_FALSE(inputs.print.intralayer_melt_time_step);
             EXPECT_FALSE(inputs.print.intralayer_crit_time_step);
@@ -191,7 +224,9 @@ void testInputs(int print_version) {
             EXPECT_FALSE(inputs.print.interlayer_current);
             EXPECT_TRUE(inputs.print.interlayer_grain_id);
             EXPECT_TRUE(inputs.print.interlayer_layer_id);
-            EXPECT_TRUE(inputs.print.interlayer_grain_misorientation);
+            EXPECT_FALSE(inputs.print.interlayer_crystal_misorientation[0]);
+            EXPECT_FALSE(inputs.print.interlayer_crystal_misorientation[1]);
+            EXPECT_TRUE(inputs.print.interlayer_crystal_misorientation[2]);
             EXPECT_FALSE(inputs.print.interlayer_undercooling_current);
             EXPECT_FALSE(inputs.print.interlayer_melt_time_step);
             EXPECT_FALSE(inputs.print.interlayer_crit_time_step);
@@ -218,7 +253,9 @@ void testInputs(int print_version) {
             EXPECT_TRUE(inputs.print.intralayer_idle_frames);
             EXPECT_FALSE(inputs.print.intralayer_grain_id);
             EXPECT_FALSE(inputs.print.intralayer_layer_id);
-            EXPECT_TRUE(inputs.print.intralayer_grain_misorientation);
+            EXPECT_FALSE(inputs.print.intralayer_crystal_misorientation[0]);
+            EXPECT_FALSE(inputs.print.intralayer_crystal_misorientation[1]);
+            EXPECT_TRUE(inputs.print.intralayer_crystal_misorientation[2]);
             EXPECT_FALSE(inputs.print.intralayer_undercooling_current);
             EXPECT_TRUE(inputs.print.intralayer_melt_time_step);
             EXPECT_TRUE(inputs.print.intralayer_crit_time_step);
@@ -231,7 +268,9 @@ void testInputs(int print_version) {
             EXPECT_FALSE(inputs.print.interlayer_current);
             EXPECT_TRUE(inputs.print.interlayer_grain_id);
             EXPECT_TRUE(inputs.print.interlayer_layer_id);
-            EXPECT_TRUE(inputs.print.interlayer_grain_misorientation);
+            EXPECT_FALSE(inputs.print.interlayer_crystal_misorientation[0]);
+            EXPECT_FALSE(inputs.print.interlayer_crystal_misorientation[1]);
+            EXPECT_TRUE(inputs.print.interlayer_crystal_misorientation[2]);
             EXPECT_FALSE(inputs.print.interlayer_undercooling_current);
             EXPECT_FALSE(inputs.print.interlayer_melt_time_step);
             EXPECT_FALSE(inputs.print.interlayer_crit_time_step);
@@ -263,7 +302,8 @@ void testInputs(int print_version) {
                 EXPECT_TRUE(inputs.print.intralayer_idle_frames);
                 EXPECT_TRUE(inputs.print.intralayer_grain_id);
                 EXPECT_TRUE(inputs.print.intralayer_layer_id);
-                EXPECT_FALSE(inputs.print.intralayer_grain_misorientation);
+                for (int dir = 0; dir < 2; dir++)
+                    EXPECT_FALSE(inputs.print.intralayer_crystal_misorientation[dir]);
                 EXPECT_FALSE(inputs.print.intralayer_undercooling_current);
                 EXPECT_TRUE(inputs.print.intralayer_melt_time_step);
                 EXPECT_TRUE(inputs.print.intralayer_crit_time_step);
@@ -276,7 +316,9 @@ void testInputs(int print_version) {
                 EXPECT_FALSE(inputs.print.interlayer_current);
                 EXPECT_TRUE(inputs.print.interlayer_grain_id);
                 EXPECT_TRUE(inputs.print.interlayer_layer_id);
-                EXPECT_TRUE(inputs.print.interlayer_grain_misorientation);
+                EXPECT_FALSE(inputs.print.interlayer_crystal_misorientation[0]);
+                EXPECT_FALSE(inputs.print.interlayer_crystal_misorientation[1]);
+                EXPECT_TRUE(inputs.print.interlayer_crystal_misorientation[2]);
                 EXPECT_TRUE(inputs.print.interlayer_undercooling_current);
                 EXPECT_FALSE(inputs.print.interlayer_melt_time_step);
                 EXPECT_FALSE(inputs.print.interlayer_crit_time_step);
@@ -294,7 +336,9 @@ void testInputs(int print_version) {
                 EXPECT_FALSE(inputs.print.interlayer_current);
                 EXPECT_TRUE(inputs.print.interlayer_grain_id);
                 EXPECT_TRUE(inputs.print.interlayer_layer_id);
-                EXPECT_TRUE(inputs.print.interlayer_grain_misorientation);
+                EXPECT_TRUE(inputs.print.interlayer_crystal_misorientation[0]);
+                EXPECT_TRUE(inputs.print.interlayer_crystal_misorientation[1]);
+                EXPECT_FALSE(inputs.print.interlayer_crystal_misorientation[2]);
                 EXPECT_FALSE(inputs.print.interlayer_undercooling_current);
                 EXPECT_FALSE(inputs.print.interlayer_melt_time_step);
                 EXPECT_FALSE(inputs.print.interlayer_crit_time_step);
@@ -337,9 +381,72 @@ void testInputs(int print_version) {
 //---------------------------------------------------------------------------//
 // RUN TESTS
 //---------------------------------------------------------------------------//
+TEST(TEST_CATEGORY, substrate_grain_size_units) {
+    const std::string filename = "TestSubstrateGrainSizeUnits.json";
+    writeTestData(filename, 0);
+    std::ifstream original(filename);
+    auto data = nlohmann::json::parse(original);
+    original.close();
+    data["Domain"]["CellSize"] = 2.5;
+    auto &substrate = data["Substrate"];
+    substrate.erase("SubstrateFilename");
+    substrate.erase("PowderDensity");
+    auto read_inputs = [&]() {
+        std::ofstream output(filename);
+        output << data.dump();
+        output.close();
+        return Inputs(0, filename);
+    };
+
+    for (const std::string field : {"MeanBaseplateGrainSize", "MeanSize", "MeanPowderGrainSize"}) {
+        SCOPED_TRACE(field);
+        substrate.erase("MeanBaseplateGrainSize");
+        substrate.erase("MeanSize");
+        substrate.erase("MeanPowderGrainSize");
+        if (field == "MeanPowderGrainSize")
+            substrate["MeanBaseplateGrainSize"] = 25.0;
+
+        substrate[field] = 1.25;
+        EXPECT_THROW(read_inputs(), std::runtime_error);
+        substrate[field] = 2.5;
+        EXPECT_DOUBLE_EQ(read_inputs().domain.deltax, 2.5e-6);
+        substrate[field] = 3.0;
+        EXPECT_NO_THROW(read_inputs());
+    }
+}
+
 TEST(TEST_CATEGORY, inputs) {
     // input argument: test for two different print versions for last input file
     testInputs(0);
     testInputs(1);
+}
+
+TEST(TEST_CATEGORY, interlayer_single_fields) {
+    auto input_data = nlohmann::json::parse(R"({
+        "Printing": {
+            "PathToOutput": "",
+            "OutputFile": "Test",
+            "Interlayer": {"Fields": []}
+        }
+    })");
+    for (const std::string field :
+         {"GrainID", "LayerID", "PhaseID", "UndercoolingCurrent", "UndercoolingSolidificationStart", "MeltPoolEdge"}) {
+        SCOPED_TRACE(field);
+        Inputs inputs;
+        input_data["Printing"]["Interlayer"]["Fields"] = {field};
+        inputs.getPrintDataFromInputFile(input_data, 0);
+        EXPECT_TRUE(inputs.print.interlayer_full);
+        EXPECT_FALSE(inputs.print.interlayer_current);
+        EXPECT_EQ(inputs.print.store_melt_pool_edge, field == "MeltPoolEdge");
+    }
+
+    for (const std::string field : {"GrainMisorientation", "CellType"}) {
+        SCOPED_TRACE(field);
+        Inputs inputs;
+        input_data["Printing"]["Interlayer"]["Fields"] = {field};
+        inputs.getPrintDataFromInputFile(input_data, 0);
+        EXPECT_FALSE(inputs.print.interlayer_full);
+        EXPECT_EQ(inputs.print.interlayer_current, field == "CellType");
+    }
 }
 } // end namespace Test
