@@ -65,6 +65,8 @@ void testReadTemperatureData(int number_of_layers, bool layerwise_temp_read, boo
         test_temp_filename_1 = test_temp_filename_1 + ".txt";
         test_temp_filename_2 = test_temp_filename_2 + ".txt";
     }
+    // Finish reading the previous case before rank 0 truncates the shared files.
+    MPI_Barrier(MPI_COMM_WORLD);
     if (id == 0) {
         std::ofstream test_data_file_1;
         if (test_binary_input_read)
@@ -461,6 +463,8 @@ void testInitTemperatureFromFile(const bool mirror_x, const int number_of_copies
     initTestInputs(mirror_x, number_of_copies, inputs);
     initTestGrid(id, np, grid);
 
+    // Finish reading the previous case before rank 0 truncates the shared files.
+    MPI_Barrier(MPI_COMM_WORLD);
     // Create dummy file temperature data on rank 0, including data to be mapped to other ExaCA ranks
     if (id == 0) {
         std::ofstream test_data_file;
