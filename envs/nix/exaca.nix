@@ -36,25 +36,25 @@ stdenv.mkDerivation {
   doCheck = true;
 
   checkPhase = ''
+    ${lib.optionalString enableOpenMP ''
+      export OMP_NUM_THREADS=2
+    ''}
     mkdir -p test
     cd test
     cp $src/examples/Inp_SmallDirSolidification.json ./
     substituteInPlace Inp_SmallDirSolidification.json --replace-fail "Inconel625.json" "$src/examples/Materials/Inconel625.json"
-    substituteInPlace Inp_SmallDirSolidification.json --replace-fail "GrainOrientationVectors.csv" "$src/examples/Substrate/GrainOrientationVectors.csv"
-    ${lib.optionalString enableOpenMP ''
-      export OMP_NUM_THREADS=2
-    ''}
+    substituteInPlace Inp_SmallDirSolidification.json --replace-fail "CrystalOrientationVectors.csv" "$src/examples/Substrate/CrystalOrientationVectors.csv"
     ../bin/ExaCA Inp_SmallDirSolidification.json > smoke.log 2>&1 || {
       cat smoke.log
       exit 1
     }
     cat smoke.log
-    ${lib.optionalString enableOpenMP ''
-      grep -F "KOKKOS_ENABLE_OPENMP: yes" smoke.log
-    ''}
     test -e TestProblemSmallDirS.json
     test -e TestProblemSmallDirS_Misorientations.vtk
     test -e TestProblemSmallDirS.vtk
+    ${lib.optionalString enableOpenMP ''
+      grep -F "KOKKOS_ENABLE_OPENMP: yes" smoke.log
+    ''}
     cd ..
     \rm -rf test
   '';

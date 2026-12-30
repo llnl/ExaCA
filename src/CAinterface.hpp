@@ -418,7 +418,7 @@ struct Interface {
                               const int ghost_grain_id, const float (&octahedron_data)[4], const int ghost_phase_id,
                               const int ny_local, const int coord_x, const int coord_y, const int coord_z,
                               const bool at_north_boundary, const bool at_south_boundary,
-                              const int n_grain_orientations) const {
+                              const int n_crystal_orientations) const {
         // No halo load if not running on multiple MPI ranks
         if (!mpi_parallel)
             return load_success_type;
@@ -431,9 +431,9 @@ struct Interface {
                 buffer_south_send(ghost_position_south, 0) = static_cast<float>(coord_x);
                 buffer_south_send(ghost_position_south, 1) = static_cast<float>(coord_z);
                 buffer_south_send(ghost_position_south, 2) =
-                    static_cast<float>(getGrainOrientation(ghost_grain_id, n_grain_orientations, false));
+                    static_cast<float>(getCrystalOrientation(ghost_grain_id, n_crystal_orientations, false));
                 buffer_south_send(ghost_position_south, 3) =
-                    static_cast<float>(getGrainNumber(ghost_grain_id, n_grain_orientations));
+                    static_cast<float>(getGrainNumber(ghost_grain_id, n_crystal_orientations));
                 buffer_south_send(ghost_position_south, 4) = octahedron_data[0];
                 buffer_south_send(ghost_position_south, 5) = octahedron_data[1];
                 buffer_south_send(ghost_position_south, 6) = octahedron_data[2];
@@ -449,9 +449,9 @@ struct Interface {
                 buffer_north_send(ghost_position_north, 0) = static_cast<float>(coord_x);
                 buffer_north_send(ghost_position_north, 1) = static_cast<float>(coord_z);
                 buffer_north_send(ghost_position_north, 2) =
-                    static_cast<float>(getGrainOrientation(ghost_grain_id, n_grain_orientations, false));
+                    static_cast<float>(getCrystalOrientation(ghost_grain_id, n_crystal_orientations, false));
                 buffer_north_send(ghost_position_north, 3) =
-                    static_cast<float>(getGrainNumber(ghost_grain_id, n_grain_orientations));
+                    static_cast<float>(getGrainNumber(ghost_grain_id, n_crystal_orientations));
                 buffer_north_send(ghost_position_north, 4) = octahedron_data[0];
                 buffer_north_send(ghost_position_north, 5) = octahedron_data[1];
                 buffer_north_send(ghost_position_north, 6) = octahedron_data[2];
