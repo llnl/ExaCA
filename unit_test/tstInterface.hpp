@@ -328,14 +328,14 @@ void testHaloPeriodicBoundaryUpdate() {
             const float cz = test_loc_z[i] + 0.5;
             float octahedron_data[4] = {cx, cy, cz, 0.01};
             grain_id(index) = i + 1;
-            const int my_orientation = getGrainOrientation(grain_id(index), orientation.n_grain_orientations);
+            const int my_orientation = getCrystalOrientation(grain_id(index), orientation.n_crystal_orientations);
             interface.createNewOctahedron(index, cell_location, grid.y_offset);
             interface.calcCritDiagonalLength(index, cx, cy, cz, cx, cy, cz, my_orientation,
                                              orientation.grain_unit_vector, phase_id(index));
             celldata.cell_type(index) = interface.loadGhostNodesSuccess(
                 mpi_parallel, Active, ActiveFailedBufferLoad, grain_id(index), octahedron_data, phase_id(index),
                 grid.ny_local, cell_location[0], cell_location[1], cell_location[2], grid.at_north_boundary,
-                grid.at_south_boundary, orientation.n_grain_orientations);
+                grid.at_south_boundary, orientation.n_crystal_orientations);
             for (int l = 0; l < 26; l++)
                 test_crit_diag_length_vals(i, l) = interface.crit_diagonal_length(26 * index + l);
         });

@@ -86,7 +86,7 @@ int main(int argc, char *argv[]) {
             // Initialize cell types, grain IDs, and layer IDs
             CellData<memory_space> celldata(grid, inputs.substrate, inputs.print.store_melt_pool_edge);
             if (simulation_type == "Directional")
-                celldata.initSubstrate_Directional(id, np, grid, inputs.rng_seed, orientation.n_crystal_misorientation,
+                celldata.initSubstrate_Directional(id, np, grid, inputs.rng_seed, orientation.n_crystal_orientations,
                                                    inputs.domain.is_periodic);
             else if (simulation_type == "SingleGrain")
                 celldata.initSubstrate_SingleGrain(id, grid);
@@ -115,7 +115,7 @@ int main(int argc, char *argv[]) {
             // events Potential nucleation grains are only associated with liquid cells in layer 0 - they will be
             // initialized for each successive layer when layer 0 is complete
             nucleation.placeNuclei(simulation_type, temperature, irf, inputs.rng_seed, 0, grid, id,
-                                   inputs.domain.deltat, orientation.n_crystal_misorientation,
+                                   inputs.domain.deltat, orientation.n_crystal_orientations,
                                    inputs.substrate.shuffle_grain_orientations);
 
             // Initialize printing struct from inputs

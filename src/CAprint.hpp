@@ -705,10 +705,10 @@ struct Print {
                                                                            orientation.n_crystal_orientations);
                                 if (grain_id_whole_domain(k, i, j) < 0)
                                     int_print_val =
-                                    static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)) + 100);
+                                        static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)) + 100);
                                 else
                                     int_print_val =
-                                    static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)));
+                                        static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)));
                             }
                             writeData(misorientations_ofstream, int_print_val, _inputs.print_binary, true);
                         }
@@ -716,8 +716,8 @@ struct Print {
                     if (!(_inputs.print_binary))
                         misorientations_ofstream << std::endl;
                 }
-                // For current layer, check cell types to see if -1 should be printed (if this is a print following a layer, all
-                // cells will be solid and no -1s should be written)
+                // For current layer, check cell types to see if -1 should be printed (if this is a print following a
+                // layer, all cells will be solid and no -1s should be written)
                 for (int k = grid.z_layer_bottom; k < z_end; k++) {
                     for (int j = y_start; j < y_end; j++) {
                         for (int i = x_start; i < x_end; i++) {
@@ -725,13 +725,14 @@ struct Print {
                             if (grain_id_whole_domain(k, i, j) == 0)
                                 int_print_val = 200;
                             else {
-                                int my_orientation =
-                                getGrainOrientation(grain_id_whole_domain(k, i, j), orientation.n_grain_orientations);
+                                int my_orientation = getCrystalOrientation(grain_id_whole_domain(k, i, j),
+                                                                           orientation.n_crystal_orientations);
                                 if (grain_id_whole_domain(k, i, j) < 0)
                                     int_print_val =
-                                    static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)) + 100);
+                                        static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)) + 100);
                                 else
-                                    int_print_val = static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)));
+                                    int_print_val =
+                                        static_cast<short>(std::round(crystal_misorientation(my_orientation, 0)));
                             }
                             // Offset in Z as cell type values only exist for current layer
                             if (cell_type_whole_domain(k - grid.z_layer_bottom, i, j) == Liquid)

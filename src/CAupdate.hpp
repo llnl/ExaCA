@@ -600,7 +600,7 @@ void updatePeriodicBoundaries(const bool mpi_parallel, const Grid &grid, CellDat
                         interface.octahedron_center(3 * index_interior + 2);
                     interface.diagonal_length(index_exterior) = interface.diagonal_length(index_interior);
                     const int my_orientation =
-                        getGrainOrientation(grain_id(index_exterior), orientation.n_grain_orientations);
+                        getCrystalOrientation(grain_id(index_exterior), orientation.n_crystal_orientations);
                     // (xp,yp,zp) are the global coordinates of the new cell's center
                     // Note that the Y coordinate is relative to the domain origin to keep the coordinate
                     // system continuous across ranks
@@ -621,7 +621,7 @@ void updatePeriodicBoundaries(const bool mpi_parallel, const Grid &grid, CellDat
                     celldata.cell_type(index_exterior) = interface.loadGhostNodesSuccess(
                         mpi_parallel, Active, ActiveFailedBufferLoad, grain_id(index_exterior), octahedron_data,
                         phase_id(index_exterior), grid.ny_local, interface.coord_x_exterior[bound_num], coord_y,
-                        coord_z, grid.at_north_boundary, grid.at_south_boundary, orientation.n_grain_orientations);
+                        coord_z, grid.at_north_boundary, grid.at_south_boundary, orientation.n_crystal_orientations);
                 }
             }
         });
@@ -649,7 +649,7 @@ void updatePeriodicBoundaries(const bool mpi_parallel, const Grid &grid, CellDat
                             interface.octahedron_center(3 * index_interior + 2);
                         interface.diagonal_length(index_exterior) = interface.diagonal_length(index_interior);
                         const int my_orientation =
-                            getGrainOrientation(grain_id(index_exterior), orientation.n_grain_orientations);
+                            getCrystalOrientation(grain_id(index_exterior), orientation.n_crystal_orientations);
                         // (xp,yp,zp) are the global coordinates of the new cell's center
                         // Note that the Y coordinate is relative to the domain origin to keep the coordinate
                         // system continuous across ranks
