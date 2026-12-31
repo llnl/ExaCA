@@ -14,6 +14,7 @@
 
 #include <Kokkos_Core.hpp>
 
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -268,22 +269,30 @@ struct RepresentativeRegion {
                 }
             }
             else {
-                std::vector<double> bounds_read(2);
-                bounds_read[0] = region_data[twobounds][0];
-                bounds_read[1] = region_data[twobounds][1];
-                if ((units == "Meters") || (units == "meters")) {
-                    // Bounds provided were in meters, convert to cells
-                    bounds_meters[0] = bounds_read[0];
-                    bounds_meters[1] = bounds_read[1];
-                    bounds_cells[0] = std::round((bounds_read[0] - coordinate_min_val) / deltax);
-                    bounds_cells[1] = std::round((bounds_read[1] - coordinate_min_val) / deltax);
-                }
-                else if ((units == "Cells") || (units == "cells")) {
-                    // Bounds provided were in cells, convert to microns
-                    bounds_cells[0] = static_cast<int>(bounds_read[0]);
-                    bounds_cells[1] = static_cast<int>(bounds_read[1]);
-                    bounds_meters[0] = coordinate_min_val + deltax * bounds_read[0];
-                    bounds_meters[1] = coordinate_min_val + deltax * bounds_read[1];
+                const auto &bounds = region_data[twobounds];
+                if (!bounds.is_array() || bounds.size() != 2 || !bounds[0].is_number() || !bounds[1].is_number())
+                    throw std::runtime_error("Error: " + twobounds + " must contain two numeric bounds");
+                const double lower = bounds[0];
+                const double upper = bounds[1];
+                if (!std::isfinite(lower) || !std::isfinite(upper) || lower > upper)
+                    throw std::runtime_error("Error: Invalid ordering or value in " + twobounds);
+
+                const int axis_size = dir == 0 ? nx : (dir == 1 ? ny : nz);
+                for (int i = 0; i < 2; ++i) {
+                    const double bound = bounds[i];
+                    double cell;
+                    if ((units == "Meters") || (units == "meters")) {
+                        bounds_meters[i] = bound;
+                        cell = std::round((bound - coordinate_min_val) / deltax);
+                    }
+                    else {
+                        cell = bound;
+                        bounds_meters[i] = coordinate_min_val + deltax * bound;
+                    }
+                    // Validate before converting to int, including values too large to represent as an index.
+                    if (!std::isfinite(cell) || cell < 0 || cell >= axis_size)
+                        throw std::runtime_error("Error: " + twobounds + " lies outside the microstructure");
+                    bounds_cells[i] = static_cast<int>(cell);
                 }
             }
 
