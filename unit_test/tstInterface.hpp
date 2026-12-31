@@ -269,7 +269,7 @@ void testHaloPeriodicBoundaryUpdate() {
     Grid grid("Directional", id, np, 1, inputs.domain, inputs.substrate, inputs.temperature);
 
     // Initialize grain orientations
-    std::string grain_orientation_file_s = checkFileInstalled("GrainOrientationVectors.csv", id);
+    std::string grain_orientation_file_s = checkFileInstalled("CrystalOrientationVectors.csv", id);
     std::vector<std::string> grain_orientation_file = {grain_orientation_file_s};
     Orientation<memory_space> orientation(id, grain_orientation_file, false);
 
