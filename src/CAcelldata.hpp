@@ -234,12 +234,13 @@ struct CellData {
         Kokkos::parallel_for(
             "ConstrainedGrainInit", policy, KOKKOS_LAMBDA(const int &n) {
                 // What are the X and Y coordinates of this active cell relative to the X and Y bounds of this rank?
-                if ((act_cell_data(n, 1) >= grid.y_offset) && (act_cell_data(n, 1) < grid.y_offset + grid.ny_local)) {
+                if ((act_cell_data(n, 1) - is_periodic >= grid.y_offset) &&
+                    (act_cell_data(n, 1) - is_periodic < grid.y_offset + grid.ny_local)) {
                     // Convert X and Y coordinates to values relative to this MPI rank's grid (Z = 0 for these active
                     // cells, at bottom surface) GrainIDs come from the position on the list of substrate active cells
                     // to avoid reusing the same value
                     int coord_x = act_cell_data(n, 0);
-                    int coord_y = act_cell_data(n, 1) - grid.y_offset;
+                    int coord_y = act_cell_data(n, 1) - is_periodic - grid.y_offset;
                     int coord_z = 0;
                     int index = grid.get1DIndex(coord_x, coord_y, coord_z);
                     cell_type_local(index) = Active;
@@ -285,15 +286,15 @@ struct CellData {
                             // j+y_offset?
                             int coord_y_grain_global = act_cell_data(n, 1);
                             int coord_x_grain = act_cell_data(n, 0);
-                            int coord_y_global = coord_y + grid.y_offset;
+                            int coord_y_global = coord_y + grid.y_offset + is_periodic;
                             float distance_to_this_grain_x = Kokkos::abs(coord_x - coord_x_grain);
                             float distance_to_this_grain_y = Kokkos::abs(coord_y_global - coord_y_grain_global);
                             // Optionally consider periodic boundary condition in distance calculation
                             if (is_periodic) {
                                 distance_to_this_grain_x =
-                                    Kokkos::fmin(distance_to_this_grain_x, grid.nx - distance_to_this_grain_x);
+                                    Kokkos::fmin(distance_to_this_grain_x, (grid.nx - 2) - distance_to_this_grain_x);
                                 distance_to_this_grain_y =
-                                    Kokkos::fmin(distance_to_this_grain_y, grid.ny - distance_to_this_grain_y);
+                                    Kokkos::fmin(distance_to_this_grain_y, (grid.ny - 2) - distance_to_this_grain_y);
                             }
                             float distance_to_this_grain =
                                 Kokkos::sqrt(distance_to_this_grain_x * distance_to_this_grain_x +
